@@ -1,0 +1,42 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & local overrides
+.env
+config/local.yaml
+
+# Measurement data (keep .gitkeep and curated samples)
+data/raw/*
+!data/raw/.gitkeep
+*.csv
+!data/samples/*.csv
+
+# macOS
+.DS_Store
+._*
+
+# CAD / Blender
+~*.sld*
+*.swl
+*.blend1
+*.blend2
+
+# 3D print temporary outputs (source exports remain tracked unless under output/)
+**/output/
+
+# KiCad / EDA
+*-backups/
+*.kicad_prl
+fp-info-cache
+~*.lck
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

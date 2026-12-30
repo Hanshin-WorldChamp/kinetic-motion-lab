@@ -1,0 +1,67 @@
+# Kinetic Motion Lab — Default Configuration
+# Local overrides should be placed in config/local.yaml (gitignored).
+# All physical quantities use SI units (m, s, m/s, m/s^2, rad/s).
+
+sensor:
+  type: "wt9011dcl"
+  sensor_id: "wt9011dcl-01"
+  device_name_prefix: "WT901BLE67"
+  odr_hz: 100.0 # Confirmed ~99.38 Hz effective in Phase 1 60s capture (24.85 notify/s * 4 frames)
+  ble:
+    device_uuid: null                                 # Mac-specific hint; put verified UUID in config/local.yaml
+    service_uuid: "0000ffe5-0000-1000-8000-00805f9a34fb"
+    notify_uuid: "0000ffe4-0000-1000-8000-00805f9a34fb"
+    write_uuid: "0000ffe9-0000-1000-8000-00805f9a34fb"
+    scan_timeout_s: 20.0                              # Extended from 10s due to occasional first-attempt timeouts
+    connect_retries: 3
+    retry_delay_s: 1.5
+    queue_maxsize: 4096
+    frames_per_notify: 4                              # Observed: 0x61 (20B) * 4 frames = 80B per notification
+  # Fixed accelerometer zero-offset in PCB frame [m/s^2], subtracted before pcb_to_body_rotation.
+  # Put unit-specific values in config/local.yaml (e.g. [6.994, 6.437, 9.507] for Phase 1 WT901BLE67).
+  acc_offset_m_s2: [0.0, 0.0, 0.0]
+  # Driver-side 6-DOF Madgwick AHRS (used when 0x59 vendor quaternion is unavailable)
+  ahrs:
+    enabled: true
+    beta: 0.1
+    acc_gate_m_s2: 2.0                                # Disable accel gravity correction when | ||a|| - g | exceeds this
+  # 3x3 orthogonal matrix mapping column vectors from PCB -> Body frame B: v_B = R_pcb_to_body @ v_PCB
+  # Body frame B: +X_B fingertip, +Z_B dorsal normal, +Y_B = Z_B x X_B (right-hand thumb side)
+  pcb_to_body_rotation:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+
+gap:
+  # Note: WT901BLE67 sends 4 frames per BLE notification (~30ms/60ms macOS interval, occasional 90ms delayed burst);
+  # driver-level gap detection evaluates notification-batch interval against:
+  #   max(batch_period * threshold_factor, batch_period + ble_jitter_margin_s)
+  threshold_factor: 1.8           # Factor applied to expected batch period
+  ble_jitter_margin_s: 0.065      # Allows 90ms delayed burst without false gap (40ms + 65ms = 105ms)
+  max_dropped_samples_in_pitch: 2 # Discard pitch if dropped samples in [t0, t_end] exceed this
+  max_rate_deviation_pct: 10.0    # Discard pitch if effective Hz deviates from odr_hz by more than this (%)
+
+zupt:
+  omega_still_rad_s: 0.15         # Phase 4 tuning target
+  acc_still_m_s2: 0.5             # | ||a|| - g | threshold (Phase 4 tuning target)
+  min_duration_s: 0.3             # Minimum consecutive still duration (Phase 4 tuning target)
+
+pitch_detection:
+  acc_trigger_m_s2: 45.0          # ~4.6 g (tuned from Phase 4 sat_wrist captures to reject handling noise)
+  gyro_trigger_rad_s: 14.0        # ~800 deg/s
+  min_hand_speed_m_s: 2.8         # ~10 km/h composite filter to drop wrist-flick false triggers
+  pre_buffer_s: 0.4
+  post_buffer_s: 0.3
+  min_pitch_duration_s: 0.15
+  max_pitch_duration_s: 1.5
+
+kinematics:
+  gravity_m_s2: 9.80665
+  discard_on_clipping: true       # Discard pitch if ACC_CLIPPED or GYRO_CLIPPED flag is present
+  # Rigid-body offset vector: sensor mounting origin -> equivalent fingertip point in Body frame B [m] (measure in Phase 2)
+  r_hand_m: [0.12, 0.0, 0.0]
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+  status_interval_s: 1.0

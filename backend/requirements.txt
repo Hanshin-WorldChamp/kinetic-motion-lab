@@ -1,0 +1,7 @@
+# Python >= 3.11 (compatible with 3.12+ / 3.14 on macOS ARM64)
+# Lower bounds are kept flexible during setup; freeze exact versions (e.g. `pip freeze`) when locking the venv.
+bleak>=0.22.0
+PyYAML>=6.0.1
+numpy>=1.26.0
+pytest>=8.0.0
+websockets>=12.0
